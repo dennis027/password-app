@@ -27,6 +27,8 @@ RUN DJANGO_SECRET_KEY=build-only-$(head -c 32 /dev/urandom | base64 | tr -d '\n=
     DENPASS_FIELD_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA \
     DENPASS_AUDIT_SIGNING_SEED=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA \
     python manage.py collectstatic --noinput
+# pip is only needed at build time; its vendored libs (urllib3, msgpack, setuptools) trip image scanners
+RUN pip uninstall -y pip && rm -rf /usr/local/lib/python3.13/ensurepip
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status==200 else 1)"
