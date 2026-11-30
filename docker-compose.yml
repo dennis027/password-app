@@ -1,0 +1,90 @@
+# Development stack:  ./scripts/init-env.sh && docker compose up --build
+#   app        http://localhost:5173      (Vite dev server, proxies /api and /ws)
+#   API docs   http://localhost:5173/api/docs
+#   mail       http://localhost:8025      (Mailpit: verification / approval emails land here)
+name: denpass
+
+x-backend: &backend
+  image: denpass-backend:dev
+  build: { context: ./backend, target: dev }
+  env_file: .env
+  environment:
+    POSTGRES_HOST: db
+    REDIS_URL: redis://redis:6379/0
+    EMAIL_HOST: mailpit
+    EMAIL_PORT: "1025"
+  volumes: ["./backend:/app"]
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: postgres:17-alpine
+    env_file: .env
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"], interval: 3s, retries: 20 }
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 3s, retries: 20 }
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:8025:8025"]
+
+  backend:
+    <<: *backend
+    command: sh -c "python manage.py migrate --noinput && uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload"
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"], interval: 10s, retries: 10 }
+
+  worker:
+    <<: *backend
+    command: celery -A config worker -l info --concurrency 2
+
+  beat:
+    <<: *backend
+    command: celery -A config beat -l info --schedule /tmp/celerybeat-schedule
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "[ -d node_modules ] || npm ci --no-audit --no-fund; npm run dev"
+    volumes: ["./frontend:/app"]
+    environment: { API_TARGET: "http://backend:8000", npm_config_cache: /tmp/.npm }
+    ports: ["127.0.0.1:5173:5173"]
+    depends_on: [backend]
+
+  # ---- test runners -------------------------------------------------------------
+  tests:
+    profiles: ["test"]
+    image: denpass-backend:dev
+    build: { context: ./backend, target: dev }
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      REDIS_URL: redis://redis:6379/15
+      DENPASS_TESTING: "1"
+      EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+      HYPOTHESIS_STORAGE_DIRECTORY: /tmp/.hypothesis
+    command: ["python", "-m", "pytest"]
+    volumes: ["./backend:/app:ro"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  frontend-tests:
+    profiles: ["test"]
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "[ -d node_modules ] || npm ci --no-audit --no-fund; npm run typecheck && npm test"
+    environment: { VECTORS_DIR: /vectors, npm_config_cache: /tmp/.npm }
+    volumes: ["./frontend:/app", "./backend/tests/vectors:/vectors:ro"]
+
+volumes:
+  pgdata:

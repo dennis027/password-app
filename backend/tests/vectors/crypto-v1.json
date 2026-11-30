@@ -1,0 +1,40 @@
+{
+  "format": "denpass-crypto-vectors",
+  "version": 1,
+  "kdf": {
+    "password": "Tr0ub4dor & correct horse",
+    "params": {
+      "algorithm": "argon2id-v1",
+      "salt": "AAECAwQFBgcICQoLDA0ODw",
+      "memory_kib": 19456,
+      "iterations": 2,
+      "parallelism": 1
+    },
+    "master_key_hex": "4dd70182ab1124938a2bca5089f9ba3ae70dab2367720b7def28c0c4bba65538",
+    "auth_key_hex": "d2b649d5bee098f256ecd408fd8b15848a628f1981bb9b447415ee1dc26aca09",
+    "kek_hex": "d99938c32a654c6584b4ddf4bb7aa28034da8f7ef62fd6fff9b73afa2bb50f86"
+  },
+  "context": {
+    "parts": [
+      "item-data",
+      "vault-00000000",
+      "item-00000001"
+    ],
+    "encoded_hex": "64656e706173732e6374782e763100000003000000096974656d2d646174610000000e7661756c742d30303030303030300000000d6974656d2d3030303030303031"
+  },
+  "envelope": {
+    "key_hex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "nonce_hex": "505152535455565758595a5b5c5d5e5f6061626364656667",
+    "context_hex": "64656e706173732e6374782e763100000003000000096974656d2d646174610000000e7661756c742d30303030303030300000000d6974656d2d3030303030303031",
+    "plaintext_utf8": "{\"password\":\"hunter2\"}",
+    "envelope_b64url": "RFABAVBRUlNUVVZXWFlaW1xdXl9gYWJjZGVmZzNJeZ2nnpojsalPvWQSqSx2tRyIXCK7c7wquUdU9Jmbyv3BskcA"
+  },
+  "recovery_key": {
+    "secret_hex": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+    "formatted": "DPRK-UCQ2F-I5EUW-TKPKF-JVKV2-ZLNOV-6YLDM-VTWS2-3NN5Y-XG5LX-PF5X2-7RTBI"
+  },
+  "base64url_sample": {
+    "bytes_hex": "00ff10",
+    "text": "AP8Q"
+  }
+}

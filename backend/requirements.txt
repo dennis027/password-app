@@ -1,0 +1,24 @@
+# Pinned. Upgrades go through review + CI (pip-audit, Trivy).
+# --- crypto core
+argon2-cffi==25.1.0
+cryptography==50.0.2
+PyNaCl==1.6.2
+# --- web
+Django==6.0.10
+djangorestframework==3.18.3
+drf-spectacular==0.30.0
+drf-spectacular-sidecar==2026.10.1
+psycopg[binary]==3.3.9
+redis==8.2.0
+celery==5.7.0
+channels==4.3.2
+channels-redis==4.3.0
+uvicorn[standard]==0.54.0
+gunicorn==27.0.1
+django-prometheus==2.5.0
+geoip2==5.4.0  # optional GeoLite2 DB enables country / impossible-travel signals
+# --- auth
+pyotp==2.12.2
+webauthn==3.0.1
+# --- billing (optional at runtime: only used when STRIPE_SECRET_KEY is set)
+stripe==17.1.0

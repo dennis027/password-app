@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Demo seeder contains a placeholder SSH key header with no key material"
+paths = ['''backend/core/management/commands/seed_demo\.py''', '''reports/.*''']

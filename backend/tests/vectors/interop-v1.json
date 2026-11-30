@@ -1,0 +1,77 @@
+{
+  "format": "denpass-interop",
+  "version": 1,
+  "account": {
+    "password": "interop master password ✓",
+    "account_id": "07a5c268-3c56-4954-8679-c732162dafa6",
+    "kdf_params": {
+      "algorithm": "argon2id-v1",
+      "salt": "5T-xu7pW7PMuLPJ0zWNdnA",
+      "memory_kib": 19456,
+      "iterations": 2,
+      "parallelism": 1
+    },
+    "wrapped_account_key": "RFABAZaJE_AgOM5HJajOSmCOicWAuZe_Dflm7Zcc8E8HnVbI8Rwp6DhxpXA6PSe0tg3zalkRR4NrjGqFPRX_TYgmZ9tAN5g9-uV-ZQ",
+    "wrapped_identity": "RFABAd6vAbFD6MT4a0QXCu4tTxOluhMOj41lAW8-7FS8gP4a1yHVkC4Xy7Ap2V_CtWrBCmqCj2R2bk2IXQJdf7kfJzXmUE1Gx78yI4NMowWpIl5U72Q_qFrFoY2hvM2j4JgwMFdc2i60PQC0",
+    "account_key_hex": "5ad61b32927270fa7d711b5312dd042ce0515239d41fb1fdf877847c26d5b491",
+    "public_identity": {
+      "encryption_key": "LcW5Tb0_VsB6ziY5pJ8foqU4xTM-lUQR43ewTzIxIzQ",
+      "verify_key": "KIis5Xwkr8KJ3-1GPmT3X1JQ030er8a9r0_0vR2AnSM"
+    },
+    "fingerprint": "f5af b48a c998 0403 f390 b5ae 22e9 f896 9ea6 900e",
+    "recovery_key": "DPRK-OBH7K-MK53U-RKMS6-LNF7L-4LHQ5-GDGSN-NAINY-FVKXY-GFHKO-F73PV-TM37Y",
+    "recovery_wrapped_account_key": "RFABAZZQ37m_ugQ8Of8td7IhMIlNJA4_sYLYo_5EJsA5MTPqLQM-Lxpe7n3BXuGVqTGJ5oGpYfP2zUN9JwM94SDus5FKCYzbMcs-TA"
+  },
+  "vault": {
+    "vault_id": "a128fc57-8dff-4d7d-a25b-f076aa087b28",
+    "vault_key_hex": "eb5272cc21b192f13077685f2cbb96050aa5960058050bf87eaace263e4ad57e",
+    "wrapped_for_account": "RFABAX3U9b6E7EJWVtz6cfsSrNc2nCCJPEKNXNhcsoBzCK5ADLOkwc2_93B4mf9NWWO1iY3Qo7saxj6WuPusjiwo9hP6q2wR9zM_wg",
+    "name_ciphertext": "RFABAfUAWdfl1GSg-gBdse5eX2d0PYvSbEnpy0UiWfs8l5ogdtOpQ4wp91WnVAkZMK-9bHtbLPK3",
+    "name": "Interop vault"
+  },
+  "item": {
+    "item_id": "093d86e8-5eee-4e23-8362-d304cb459e5f",
+    "wrapped_item_key": "RFABAd99aK-yoBcmhCpa1LGmEh_eoM899-qfF8dyFirJkKPk5Gr9Ebohn6X2UnELGwr4u8QoKgj8ACLBZ4qU8uTOFr5ua51LynUV0A",
+    "ciphertext": "RFABAf97k2QhtSgh9ZGfxqkYcc5cdB5WG1UXOzwDjKS-zgt6XknoP4GfBGj7ho9f5DHSLDSnr6StDiTnYamCAKJ20sZ6DETjg7npfUlLRm2lKquwUZ31bCH3G-6LfcDXyPmZPH5YhZD1D6tkteCl4RH3TSxMDm2ouM4pg-V2W123RUlzmJ1Af-bvykxcKpYvWkZuMDdglJqWTiZvCF4M7nf2a5K-tS3SRofHXw",
+    "data": {
+      "type": "login",
+      "name": "Interop ✓",
+      "username": "u",
+      "password": "p@ss",
+      "urls": [
+        "https://x.example"
+      ],
+      "n": 7
+    }
+  },
+  "seal": {
+    "sender_secret_hex": "00dd56c3b8695e34e3cc4b3cf58e9ace32da756cd1bf6dd2bdbb98119c5232c77709e2d1a3efc3873a7abd8092a42b300f7d4ebd46f2d129e0c8937b9e1652ad",
+    "recipient_secret_hex": "d5da42f6b42b997950f354983759af38030dd859368f8264abfe30b4109145a5053409139cafc41eed28743d13dcb16b40d5fc5063c53a6f4d8f36b1739c0a78",
+    "sender_public": {
+      "encryption_key": "rajGmoKRtzBqYWDC3HoTmybaa8C4WbxF67kamCpV0ls",
+      "verify_key": "AqojFkK-ZvEB6jGMlXi03YF4C2OZzJRDowYOZKwIb5U"
+    },
+    "context_parts": [
+      "vault-key-share",
+      "a128fc57-8dff-4d7d-a25b-f076aa087b28",
+      "recipient-account"
+    ],
+    "sealed": "RFMBAVjfwNvKzq2J55SpSsbZuEARzUcimZJLsydMsZf1pT9mQXqK3GehTFpEcDjDl72HZ73nF-roEYmqnQ4FpM5MitB5JaFmoHG3hVLgMkj7KwXI_pNFIs3Jx5F8vvE5nUB3N86XaEUtrxAtqMj5rJxdETqFUSTPUpu0mnxngclQ-Q85U9d2OQU1lQQQ5kLhaVbgkLsZK_eiaOBuimNLiBwp-hNrspTZr5gLDg",
+    "plaintext_hex": "eb5272cc21b192f13077685f2cbb96050aa5960058050bf87eaace263e4ad57e"
+  },
+  "link": {
+    "share_id": "89ae410e-8db9-450e-b351-3d9f68d95779",
+    "fragment": "pIqd4k94d8HgJLNeCS1nE8m1GHmr9vv6Bw-T-Hrc-0Q",
+    "password": "link password",
+    "kdf_params": {
+      "algorithm": "argon2id-v1",
+      "salt": "ySYp5stz-Ugm4bP_8uSZbA",
+      "memory_kib": 65536,
+      "iterations": 3,
+      "parallelism": 1
+    },
+    "ciphertext": "RFABARDtLvm-m5C0LBsE0vzJPLesGHJ8WwLch-CVFPNj3qI5w7z_z4EAuBZqBCOy3AWOGAgfn587c48",
+    "access_verifier": "ylMpQ2ARagGI95dy6M-6-SE1km1SCbtCjNpcm-wFKVo",
+    "plaintext_utf8": "link secret ✓"
+  }
+}

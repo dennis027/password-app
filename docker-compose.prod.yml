@@ -1,0 +1,94 @@
+# Production stack.
+#   cp .env.example .env.prod && edit (or generate secrets with scripts/init-env.sh and adapt)
+#   place TLS certs in deploy/certs/{fullchain.pem,privkey.pem}  (scripts/dev-certs.sh for a local self-signed pair)
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+name: denpass-prod
+
+x-app: &app
+  build: { context: ./backend, target: prod }
+  env_file: .env.prod
+  environment:
+    POSTGRES_HOST: db
+    REDIS_URL: redis://redis:6379/0
+    DJANGO_DEBUG: "0"
+    TRUSTED_PROXY_COUNT: "1"
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp"]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  networks: [internal, public]   # public = egress for SMTP / HIBP / Stripe; DB and Redis stay internal-only
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  db:
+    image: postgres:17-alpine
+    env_file: .env.prod
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    restart: unless-stopped
+    networks: [internal]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"], interval: 5s, retries: 20 }
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-lru"]
+    restart: unless-stopped
+    networks: [internal]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 20 }
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["python", "manage.py", "migrate", "--noinput"]
+
+  backend:
+    <<: *app
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "4"]
+    healthcheck: { test: ["CMD", "celery", "-A", "config", "inspect", "ping", "-d", "celery@$$HOSTNAME"], interval: 60s, timeout: 20s, retries: 3 }
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule"]
+
+  web:
+    build: { context: ./frontend, target: prod }
+    restart: unless-stopped
+    ports: ["80:8080", "443:8443"]
+    volumes:
+      - ./deploy/nginx/denpass.conf:/etc/nginx/conf.d/denpass.conf:ro
+      - ./deploy/nginx/proxy_params_denpass:/etc/nginx/proxy_params_denpass:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+    networks: [internal, public]
+    depends_on: [backend]
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/health"], interval: 30s, retries: 3 }
+
+  backup:
+    build: ./deploy/backup
+    env_file: .env.prod
+    environment: { PGHOST: db, PGUSER: "${POSTGRES_USER:-denpass}", PGPASSWORD: "${POSTGRES_PASSWORD}", PGDATABASE: "${POSTGRES_DB:-denpass}" }
+    volumes: ["backups:/backups"]
+    restart: unless-stopped
+    networks: [internal]
+    depends_on: { db: { condition: service_healthy } }
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes: ["./deploy/monitoring:/etc/prometheus:ro", "promdata:/prometheus"]
+    restart: unless-stopped
+    networks: [internal]
+    ports: ["127.0.0.1:9090:9090"]
+
+networks:
+  internal: { internal: true }
+  public: {}
+
+volumes: { pgdata: {}, backups: {}, promdata: {} }

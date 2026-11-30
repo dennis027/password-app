@@ -1,0 +1,23 @@
+groups:
+  - name: denpass
+    rules:
+      - alert: BackendDown
+        expr: up{job="denpass-backend"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "DenPass backend is not responding to scrapes" }
+      - alert: High5xxRate
+        expr: sum(rate(django_http_responses_total_by_status_total{status=~"5.."}[5m])) / sum(rate(django_http_responses_total_by_status_total[5m])) > 0.02
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "More than 2% of API responses are 5xx" }
+      - alert: AuthFailureSpike
+        expr: sum(rate(django_http_responses_total_by_view_transport_method_total{view="accounts.views.login",status="401"}[5m])) > 2
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Sustained failed logins: possible credential stuffing" }
+      - alert: SlowRequests
+        expr: histogram_quantile(0.95, sum(rate(django_http_requests_latency_seconds_by_view_method_bucket[5m])) by (le)) > 1.5
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "p95 API latency above 1.5s" }
