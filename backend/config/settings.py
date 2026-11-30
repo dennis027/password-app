@@ -54,6 +54,8 @@ DENPASS_FIELD_KEY = env_secret_bytes("DENPASS_FIELD_KEY")  # encrypts TOTP secre
 DENPASS_AUDIT_SIGNING_SEED = env_secret_bytes("DENPASS_AUDIT_SIGNING_SEED")  # Ed25519 seed for audit checkpoints
 
 ALLOWED_HOSTS = [h.strip() for h in (env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1") or "").split(",") if h.strip()]
+if render_host := env("RENDER_EXTERNAL_HOSTNAME"):  # set automatically on Render (<service>.onrender.com)
+    ALLOWED_HOSTS.append(render_host)
 PUBLIC_ORIGIN = env("DENPASS_PUBLIC_ORIGIN", "http://localhost:5173").rstrip("/")
 CSRF_TRUSTED_ORIGINS = [PUBLIC_ORIGIN]
 
@@ -117,6 +119,22 @@ DATABASES = {
         "OPTIONS": {"sslmode": env("POSTGRES_SSLMODE", "prefer")},
     }
 }
+if database_url := env("DATABASE_URL"):  # e.g. Neon: postgresql://user:pass@host/db?sslmode=require&channel_binding=require
+    from urllib.parse import parse_qsl, unquote, urlsplit
+
+    _u = urlsplit(database_url)
+    DATABASES["default"].update(
+        NAME=unquote(_u.path.lstrip("/")),
+        USER=unquote(_u.username or ""),
+        PASSWORD=unquote(_u.password or ""),
+        HOST=_u.hostname or "",
+        PORT=str(_u.port or 5432),
+        OPTIONS={"sslmode": "require", **dict(parse_qsl(_u.query))},
+    )
+# PgBouncer-style poolers (Neon "-pooler" hosts) run in transaction mode: server-side cursors break there.
+DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = env_bool(
+    "DB_DISABLE_SERVER_SIDE_CURSORS", "-pooler." in DATABASES["default"]["HOST"]
+)
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REDIS_URL = env("REDIS_URL", "redis://redis:6379/0")
