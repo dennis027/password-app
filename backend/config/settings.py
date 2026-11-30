@@ -190,7 +190,10 @@ REFRESH_COOKIE_SAMESITE = (env("REFRESH_COOKIE_SAMESITE") or "Strict").capitaliz
 if REFRESH_COOKIE_SAMESITE not in {"Strict", "Lax", "None"}:
     raise ImproperlyConfigured("REFRESH_COOKIE_SAMESITE must be Strict, Lax or None")
 if REFRESH_COOKIE_SAMESITE == "None" and not REFRESH_COOKIE_SECURE:
-    raise ImproperlyConfigured("REFRESH_COOKIE_SAMESITE=None requires REFRESH_COOKIE_SECURE=1")
+    raise ImproperlyConfigured(
+        "REFRESH_COOKIE_SAMESITE=None requires a Secure cookie: set DJANGO_DEBUG=0 in production "
+        "(REFRESH_COOKIE_SECURE defaults to off when debug is on) or REFRESH_COOKIE_SECURE=1"
+    )
 TRUSTED_PROXY_COUNT = env_int("TRUSTED_PROXY_COUNT", 0)
 
 REST_FRAMEWORK = {
