@@ -143,4 +143,4 @@ def consume_email_token(purpose: str, token: str) -> EmailToken | None:
 
 
 def link(path: str, token: str) -> str:
-    return f"{settings.PUBLIC_ORIGIN}{path}?token={token}"
+    return f"{settings.APP_URL}{path}?token={token}"

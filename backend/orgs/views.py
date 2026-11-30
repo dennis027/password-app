@@ -145,7 +145,7 @@ def invite(request, org_id):
         raise ApiError("conflict", "Already a member or invited", 409)
     send_email.delay(email, f"[DenPass] Join {org.name}",
                      f"{request.user.email} invited you to the '{org.name}' organization on DenPass.\n"
-                     f"Sign in or register with this email, then accept under Organizations: {settings.PUBLIC_ORIGIN}/orgs")
+                     f"Sign in or register with this email, then accept under Organizations: {settings.APP_URL}/orgs")
     record("org.member_invited", request=request, organization_id=org.id, metadata={"membership": str(inv.id), "role": role})
     return Response({"id": str(inv.id)}, status=201)
 
@@ -357,8 +357,8 @@ def checkout(request):
         session = stripe.checkout.Session.create(
             mode="subscription",
             line_items=[{"price": settings.STRIPE_PRICE_IDS[plan.code], "quantity": 1}],
-            success_url=f"{settings.PUBLIC_ORIGIN}/billing?status=success",
-            cancel_url=f"{settings.PUBLIC_ORIGIN}/billing?status=cancel",
+            success_url=f"{settings.APP_URL}/billing?status=success",
+            cancel_url=f"{settings.APP_URL}/billing?status=cancel",
             client_reference_id=str(org_id or request.user.pk),
             metadata={"plan": plan.code, "target": "org" if org_id else "account", "id": str(org_id or request.user.pk)},
         )

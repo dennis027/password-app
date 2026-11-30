@@ -242,7 +242,7 @@ def emergency(request):
         raise ApiError("conflict", "Already invited", 409)
     send_email.delay(email, "[DenPass] You were named an emergency contact",
                      f"{me.email} named you as an emergency contact on DenPass. Sign in (or create an account with this "
-                     f"email) and accept it under Sharing → Emergency access: {settings.PUBLIC_ORIGIN}/sharing")
+                     f"email) and accept it under Sharing → Emergency access: {settings.APP_URL}/sharing")
     record("emergency.invited", request=request, metadata={"grant": str(e.id), "wait_days": wait})
     return Response(_ea_json(e, me), status=201)
 

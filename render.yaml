@@ -19,10 +19,13 @@ envVarGroups:
       - { key: DENPASS_PEPPER, sync: false }
       - { key: DENPASS_FIELD_KEY, sync: false }
       - { key: DENPASS_AUDIT_SIGNING_SEED, sync: false }
-      # the origin users load the app from (frontend domain), e.g. https://vault.example.com
-      - { key: DENPASS_PUBLIC_ORIGIN, sync: false }
-      - { key: WEBAUTHN_RP_ID, sync: false }
-      - { key: WEBAUTHN_ORIGINS, sync: false }
+      # frontend on GitHub Pages (.github/workflows/pages.yml); origin = scheme://host only, APP_URL adds the path
+      - { key: DENPASS_PUBLIC_ORIGIN, value: "https://dennis027.github.io" }
+      - { key: DENPASS_APP_URL, value: "https://dennis027.github.io/password-app" }
+      - { key: DENPASS_CORS_ORIGINS, value: "https://dennis027.github.io" }
+      - { key: REFRESH_COOKIE_SAMESITE, value: "None" }   # github.io -> onrender.com is cross-site
+      - { key: WEBAUTHN_RP_ID, value: "dennis027.github.io" }
+      - { key: WEBAUTHN_ORIGINS, value: "https://dennis027.github.io" }
       - { key: DJANGO_ALLOWED_HOSTS, sync: false }   # extra hosts; *.onrender.com hostname is added automatically
       - { key: EMAIL_HOST, sync: false }
       - { key: EMAIL_HOST_USER, sync: false }

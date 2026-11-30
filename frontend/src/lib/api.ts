@@ -1,5 +1,10 @@
 import { deviceSign, refreshMessage } from "./device";
 
+/** API origin. Empty = same origin (dev proxy / nginx). Set VITE_API_URL when the SPA is hosted elsewhere (GitHub Pages). */
+export const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+// Cross-origin: the refresh cookie only travels (and is only stored) with credentials: "include".
+const CREDENTIALS: RequestCredentials = API_BASE ? "include" : "same-origin";
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public body: Record<string, unknown> = {}) { super(message); }
 }
@@ -24,8 +29,8 @@ export function refresh(): Promise<boolean> {
     const sid = storedSessionId();
     if (!sid) return false;
     const ts = Math.floor(Date.now() / 1000);
-    const r = await fetch("/api/auth/refresh", {
-      method: "POST", credentials: "same-origin",
+    const r = await fetch(`${API_BASE}/api/auth/refresh`, {
+      method: "POST", credentials: CREDENTIALS,
       headers: { "Content-Type": "application/json", "X-DenPass-Client": "1" },
       body: JSON.stringify({ session_id: sid, ts, signature: await deviceSign(refreshMessage(sid, ts)) }),
     });
@@ -41,7 +46,7 @@ export async function api<T = any>(method: string, path: string, body?: unknown,
   const { auth = true, raw = false, retry = true } = opts;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
-  const r = await fetch(path, { method, headers, credentials: "same-origin", body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await fetch(API_BASE + path, { method, headers, credentials: CREDENTIALS, body: body === undefined ? undefined : JSON.stringify(body) });
   if (r.status === 401 && auth && retry && (await refresh())) return api(method, path, body, { ...opts, retry: false });
   if (r.status === 204) return undefined as T;
   if (!r.ok) {

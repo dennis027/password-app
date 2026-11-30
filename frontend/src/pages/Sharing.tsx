@@ -33,7 +33,7 @@ function Links() {
       const id = crypto.randomUUID();
       const { server, fragment } = createLinkShare(id, utf8(text), pw || null);
       await api("POST", "/api/links", { ...server, expires_in_hours: hours, max_views: views === "" ? null : views });
-      setUrl(`${location.origin}/s/${id}#${fragment}`); setText(""); setPw(""); void load();
+      setUrl(`${location.origin}${import.meta.env.BASE_URL}s/${id}#${fragment}`); setText(""); setPw(""); void load();
     } catch (e) { setErr(errorMessage(e)); } finally { setBusy(false); }
   };
   return (

@@ -75,13 +75,13 @@ def set_refresh_cookie(response, refresh_token: str) -> None:
         max_age=int(settings.REFRESH_TOKEN_TTL.total_seconds()),
         httponly=True,
         secure=settings.REFRESH_COOKIE_SECURE,
-        samesite="Strict",
+        samesite=settings.REFRESH_COOKIE_SAMESITE,
         path="/api/auth",
     )
 
 
 def clear_refresh_cookie(response) -> None:
-    response.delete_cookie(settings.REFRESH_COOKIE_NAME, path="/api/auth", samesite="Strict")
+    response.delete_cookie(settings.REFRESH_COOKIE_NAME, path="/api/auth", samesite=settings.REFRESH_COOKIE_SAMESITE)
 
 
 def revoke_sessions(qs, reason: str) -> int:

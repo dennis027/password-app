@@ -56,8 +56,13 @@ DENPASS_AUDIT_SIGNING_SEED = env_secret_bytes("DENPASS_AUDIT_SIGNING_SEED")  # E
 ALLOWED_HOSTS = [h.strip() for h in (env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1") or "").split(",") if h.strip()]
 if render_host := env("RENDER_EXTERNAL_HOSTNAME"):  # set automatically on Render (<service>.onrender.com)
     ALLOWED_HOSTS.append(render_host)
-PUBLIC_ORIGIN = env("DENPASS_PUBLIC_ORIGIN", "http://localhost:5173").rstrip("/")
+PUBLIC_ORIGIN = env("DENPASS_PUBLIC_ORIGIN", "http://localhost:5173").rstrip("/")  # scheme://host[:port] only
 CSRF_TRUSTED_ORIGINS = [PUBLIC_ORIGIN]
+# Base URL of the web app for links in emails / redirects. Differs from PUBLIC_ORIGIN when the SPA is
+# served under a path, e.g. GitHub Pages: https://user.github.io/password-app
+APP_URL = (env("DENPASS_APP_URL") or PUBLIC_ORIGIN).rstrip("/")
+# Cross-origin SPA (frontend and API on different origins). Empty = same-origin deployment, no CORS headers.
+CORS_ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in (env("DENPASS_CORS_ORIGINS", "") or "").split(",") if o.strip()]
 
 WEBAUTHN_RP_ID = env("WEBAUTHN_RP_ID", "localhost")
 WEBAUTHN_RP_NAME = env("WEBAUTHN_RP_NAME", "DenPass")
@@ -83,6 +88,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.middleware.CorsMiddleware",
     "django_prometheus.middleware.PrometheusBeforeMiddleware",
     "core.middleware.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
@@ -177,6 +183,14 @@ REFRESH_TOKEN_TTL = timedelta(days=env_int("REFRESH_TOKEN_DAYS", 14))
 SESSION_ABSOLUTE_TTL = timedelta(days=env_int("SESSION_ABSOLUTE_DAYS", 30))
 REFRESH_COOKIE_NAME = "dp_refresh"
 REFRESH_COOKIE_SECURE = env_bool("REFRESH_COOKIE_SECURE", not DEBUG)
+# "Strict" for same-site deployments. A cross-site SPA (e.g. github.io -> onrender.com) needs "None",
+# which browsers only accept together with Secure. Refresh is still guarded by the Origin check,
+# the custom header and the device-key signature (accounts/views.py:refresh).
+REFRESH_COOKIE_SAMESITE = (env("REFRESH_COOKIE_SAMESITE") or "Strict").capitalize()
+if REFRESH_COOKIE_SAMESITE not in {"Strict", "Lax", "None"}:
+    raise ImproperlyConfigured("REFRESH_COOKIE_SAMESITE must be Strict, Lax or None")
+if REFRESH_COOKIE_SAMESITE == "None" and not REFRESH_COOKIE_SECURE:
+    raise ImproperlyConfigured("REFRESH_COOKIE_SAMESITE=None requires REFRESH_COOKIE_SECURE=1")
 TRUSTED_PROXY_COUNT = env_int("TRUSTED_PROXY_COUNT", 0)
 
 REST_FRAMEWORK = {

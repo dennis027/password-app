@@ -10,7 +10,7 @@
  * IndexedDB, so the vault can be unlocked read-only without the network.
  */
 import { useRef, useSyncExternalStore } from "react";
-import { api, ApiError, getAccess, refresh, setAccess, storedSessionId } from "./api";
+import { api, API_BASE, ApiError, getAccess, refresh, setAccess, storedSessionId } from "./api";
 import { getPasskey } from "./webauthn";
 import { describeDevice, devicePublicKey, deviceSign, loginMessage, resetDeviceKey } from "./device";
 import { idbDel, idbGet, idbSet } from "./idb";
@@ -320,8 +320,8 @@ export const onEvent = (h: Handler) => { eventHandlers.add(h); return () => { ev
 
 function connectEvents() {
   disconnectEvents();
-  const proto = location.protocol === "https:" ? "wss" : "ws";
-  const sock = new WebSocket(`${proto}://${location.host}/ws/events`);
+  const base = new URL(API_BASE || location.origin);
+  const sock = new WebSocket(`${base.protocol === "https:" ? "wss" : "ws"}://${base.host}/ws/events`);
   ws = sock;
   sock.onopen = () => { sock.send(JSON.stringify({ type: "auth", token: getAccess() })); wsRetry = 0; };
   sock.onmessage = (m) => {
