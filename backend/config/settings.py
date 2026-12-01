@@ -10,6 +10,7 @@ import base64
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -56,7 +57,8 @@ DENPASS_AUDIT_SIGNING_SEED = env_secret_bytes("DENPASS_AUDIT_SIGNING_SEED")  # E
 ALLOWED_HOSTS = [h.strip() for h in (env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1") or "").split(",") if h.strip()]
 if render_host := env("RENDER_EXTERNAL_HOSTNAME"):  # set automatically on Render (<service>.onrender.com)
     ALLOWED_HOSTS.append(render_host)
-PUBLIC_ORIGIN = env("DENPASS_PUBLIC_ORIGIN", "http://localhost:5173").rstrip("/")  # scheme://host[:port] only
+# scheme://host[:port] only. On Render it defaults to the service URL (RENDER_EXTERNAL_URL).
+PUBLIC_ORIGIN = (env("DENPASS_PUBLIC_ORIGIN") or env("RENDER_EXTERNAL_URL") or "http://localhost:5173").rstrip("/")
 CSRF_TRUSTED_ORIGINS = [PUBLIC_ORIGIN]
 # Base URL of the web app for links in emails / redirects. Differs from PUBLIC_ORIGIN when the SPA is
 # served under a path, e.g. GitHub Pages: https://user.github.io/password-app
@@ -64,7 +66,7 @@ APP_URL = (env("DENPASS_APP_URL") or PUBLIC_ORIGIN).rstrip("/")
 # Cross-origin SPA (frontend and API on different origins). Empty = same-origin deployment, no CORS headers.
 CORS_ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in (env("DENPASS_CORS_ORIGINS", "") or "").split(",") if o.strip()]
 
-WEBAUTHN_RP_ID = env("WEBAUTHN_RP_ID", "localhost")
+WEBAUTHN_RP_ID = env("WEBAUTHN_RP_ID") or (urlsplit(PUBLIC_ORIGIN).hostname or "localhost")
 WEBAUTHN_RP_NAME = env("WEBAUTHN_RP_NAME", "DenPass")
 WEBAUTHN_ORIGINS = [o.strip() for o in (env("WEBAUTHN_ORIGINS", PUBLIC_ORIGIN) or "").split(",") if o.strip()]
 
@@ -126,7 +128,7 @@ DATABASES = {
     }
 }
 if database_url := env("DATABASE_URL"):  # e.g. Neon: postgresql://user:pass@host/db?sslmode=require&channel_binding=require
-    from urllib.parse import parse_qsl, unquote, urlsplit
+    from urllib.parse import parse_qsl, unquote
 
     _u = urlsplit(database_url)
     DATABASES["default"].update(

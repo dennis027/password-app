@@ -10,7 +10,7 @@ drf-spectacular==0.30.0
 drf-spectacular-sidecar==2026.10.1
 psycopg[binary]==3.3.9
 redis==8.2.0
-celery==5.7.0
+celery[redis]==5.7.0  # [redis] pulls kombu[redis] -> packaging, needed by the Redis broker
 channels==4.3.2
 channels-redis==4.3.0
 uvicorn[standard]==0.54.0

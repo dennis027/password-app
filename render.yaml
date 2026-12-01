@@ -1,76 +1,43 @@
-# Render Blueprint for the DenPass backend.
-#   Render dashboard → New → Blueprint → pick this repo. Render creates every resource below.
-#   Values marked `sync: false` are prompted for on first creation — generate them locally:
-#     head -c 48 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n'   # DJANGO_SECRET_KEY
-#     head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n'   # PEPPER / FIELD_KEY / AUDIT_SIGNING_SEED
-#   Never change DENPASS_PEPPER / DENPASS_FIELD_KEY after launch: it invalidates every login / TOTP seed.
+# Render Blueprint: the whole app as ONE web service at one URL (see ./Dockerfile).
+#   nginx (SPA + proxy) · gunicorn (API + WebSocket) · Celery worker+beat · embedded Redis.
+#   Postgres is external: Neon, via DATABASE_URL.
+#
+# Secrets marked `sync: false` are prompted for on first creation — generate them locally:
+#   head -c 48 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n'   # DJANGO_SECRET_KEY
+#   head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n'   # PEPPER / FIELD_KEY / AUDIT_SIGNING_SEED
+# Never change DENPASS_PEPPER / DENPASS_FIELD_KEY after launch: it invalidates every login / TOTP seed.
+#
+# DENPASS_PUBLIC_ORIGIN / WEBAUTHN_RP_ID default to the service's own https://<name>.onrender.com URL;
+# set them only when you add a custom domain.
 
-envVarGroups:
-  - name: denpass-backend
+services:
+  - type: web
+    name: password-app
+    runtime: docker
+    plan: starter
+    region: ohio                    # same AWS region as the Neon DB (us-east-2)
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
     envVars:
+      - { key: PORT, value: "10000" }
       - { key: DJANGO_DEBUG, value: "0" }
       - { key: TRUSTED_PROXY_COUNT, value: "1" }
       - { key: BILLING_DEV_MODE, value: "0" }
-      - { key: EMAIL_PORT, value: "587" }
-      - { key: EMAIL_USE_TLS, value: "1" }
-      # secrets — entered once in the dashboard
-      - { key: DATABASE_URL, sync: false }   # Neon connection string (pooler host), incl. ?sslmode=require
+      - { key: WEB_CONCURRENCY, value: "2" }
+      - { key: CELERY_CONCURRENCY, value: "1" }
+      - { key: DATABASE_URL, sync: false }   # Neon pooler connection string incl. ?sslmode=require
       - { key: DJANGO_SECRET_KEY, sync: false }
       - { key: DENPASS_PEPPER, sync: false }
       - { key: DENPASS_FIELD_KEY, sync: false }
       - { key: DENPASS_AUDIT_SIGNING_SEED, sync: false }
-      # frontend on GitHub Pages (.github/workflows/pages.yml); origin = scheme://host only, APP_URL adds the path
-      - { key: DENPASS_PUBLIC_ORIGIN, value: "https://dennis027.github.io" }
-      - { key: DENPASS_APP_URL, value: "https://dennis027.github.io/password-app" }
-      - { key: DENPASS_CORS_ORIGINS, value: "https://dennis027.github.io" }
-      - { key: REFRESH_COOKIE_SAMESITE, value: "None" }   # github.io -> onrender.com is cross-site
-      - { key: WEBAUTHN_RP_ID, value: "dennis027.github.io" }
-      - { key: WEBAUTHN_ORIGINS, value: "https://dennis027.github.io" }
-      - { key: DJANGO_ALLOWED_HOSTS, sync: false }   # extra hosts; *.onrender.com hostname is added automatically
       - { key: EMAIL_HOST, sync: false }
+      - { key: EMAIL_PORT, value: "587" }
+      - { key: EMAIL_USE_TLS, value: "1" }
       - { key: EMAIL_HOST_USER, sync: false }
       - { key: EMAIL_HOST_PASSWORD, sync: false }
       - { key: DEFAULT_FROM_EMAIL, sync: false }
-      # optional integrations (leave blank to disable)
       - { key: HIBP_API_KEY, sync: false }
       - { key: STRIPE_SECRET_KEY, sync: false }
       - { key: STRIPE_WEBHOOK_SECRET, sync: false }
-
-services:
-  - type: web
-    name: denpass-backend
-    runtime: docker
-    plan: starter
-    region: ohio                           # same AWS region as the Neon DB (us-east-2)
-    dockerContext: ./backend
-    dockerfilePath: ./backend/Dockerfile   # final stage = prod (gunicorn + uvicorn workers)
-    healthCheckPath: /api/health
-    preDeployCommand: python manage.py migrate --noinput
-    autoDeploy: true
-    envVars:
-      - { key: PORT, value: "8000" }       # the image listens on 8000
-      - fromGroup: denpass-backend
-      - key: REDIS_URL
-        fromService: { type: keyvalue, name: denpass-redis, property: connectionString }
-
-  - type: worker
-    name: denpass-worker
-    runtime: docker
-    plan: starter
-    region: ohio                           # same AWS region as the Neon DB (us-east-2)
-    dockerContext: ./backend
-    dockerfilePath: ./backend/Dockerfile
-    # one process runs both the Celery worker and the beat scheduler (keep exactly one instance)
-    dockerCommand: celery -A config worker -B -l info --concurrency 2 --schedule /tmp/celerybeat-schedule
-    autoDeploy: true
-    envVars:
-      - fromGroup: denpass-backend
-      - key: REDIS_URL
-        fromService: { type: keyvalue, name: denpass-redis, property: connectionString }
-
-  - type: keyvalue
-    name: denpass-redis
-    plan: starter
-    region: ohio                           # same AWS region as the Neon DB (us-east-2)
-    ipAllowList: []                        # private network only
-    maxmemoryPolicy: volatile-lru
