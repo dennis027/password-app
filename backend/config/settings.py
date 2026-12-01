@@ -196,7 +196,8 @@ REFRESH_COOKIE_SECURE = env_bool("REFRESH_COOKIE_SECURE", not DEBUG)
 # "Strict" for same-site deployments. A cross-site SPA (e.g. github.io -> onrender.com) needs "None",
 # which browsers only accept together with Secure. Refresh is still guarded by the Origin check,
 # the custom header and the device-key signature (accounts/views.py:refresh).
-REFRESH_COOKIE_SAMESITE = (env("REFRESH_COOKIE_SAMESITE") or "Strict").capitalize()
+# Defaults to None when a cross-origin SPA is configured (DENPASS_CORS_ORIGINS), else Strict.
+REFRESH_COOKIE_SAMESITE = (env("REFRESH_COOKIE_SAMESITE") or ("None" if CORS_ALLOWED_ORIGINS else "Strict")).capitalize()
 if REFRESH_COOKIE_SAMESITE not in {"Strict", "Lax", "None"}:
     raise ImproperlyConfigured("REFRESH_COOKIE_SAMESITE must be Strict, Lax or None")
 if REFRESH_COOKIE_SAMESITE == "None" and not REFRESH_COOKIE_SECURE:

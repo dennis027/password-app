@@ -4,14 +4,12 @@
 # If any process exits, the container exits and Render restarts it.
 set -euo pipefail
 
-# This image is production-only and same-origin (SPA + API on one URL): ignore leftovers from
-# debug runs or the old GitHub Pages split, which would otherwise break login or refuse to start.
+# This image is production-only: never run with Django debug on (error pages, no HTTPS/HSTS).
+# Frontend hosting is configured through the environment:
+#   same origin (SPA served here):  leave DENPASS_PUBLIC_ORIGIN / DENPASS_CORS_ORIGINS unset
+#   GitHub Pages:                   DENPASS_PUBLIC_ORIGIN + DENPASS_CORS_ORIGINS = https://<user>.github.io
 export DJANGO_DEBUG=0
-unset REFRESH_COOKIE_SAMESITE REFRESH_COOKIE_SECURE DENPASS_CORS_ORIGINS DENPASS_APP_URL
-if [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
-  # Default to this service's own URL; a custom domain can still be set via DENPASS_PUBLIC_ORIGIN.
-  case "${DENPASS_PUBLIC_ORIGIN:-}" in *github.io*|"") unset DENPASS_PUBLIC_ORIGIN WEBAUTHN_RP_ID WEBAUTHN_ORIGINS ;; esac
-fi
+unset REFRESH_COOKIE_SECURE   # Secure follows DEBUG=0; SameSite follows DENPASS_CORS_ORIGINS
 
 # Embedded Redis only: ignore any REDIS_URL left over from an external instance.
 export REDIS_URL="redis://127.0.0.1:6379/0"

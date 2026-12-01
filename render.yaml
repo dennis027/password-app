@@ -7,8 +7,9 @@
 #   head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n'   # PEPPER / FIELD_KEY / AUDIT_SIGNING_SEED
 # Never change DENPASS_PEPPER / DENPASS_FIELD_KEY after launch: it invalidates every login / TOTP seed.
 #
-# DENPASS_PUBLIC_ORIGIN / WEBAUTHN_RP_ID default to the service's own https://<name>.onrender.com URL;
-# set them only when you add a custom domain.
+# Frontend: GitHub Pages (https://dennis027.github.io/password-app, built by .github/workflows/pages.yml).
+# The API allows that origin via CORS; the refresh cookie is SameSite=None (cross-site). The SPA is also
+# served from this service, but logins only work from the origin in DENPASS_PUBLIC_ORIGIN.
 
 services:
   - type: web
@@ -27,6 +28,11 @@ services:
       - { key: BILLING_DEV_MODE, value: "0" }
       - { key: WEB_CONCURRENCY, value: "2" }
       - { key: CELERY_CONCURRENCY, value: "1" }
+      - { key: DENPASS_PUBLIC_ORIGIN, value: "https://dennis027.github.io" }
+      - { key: DENPASS_APP_URL, value: "https://dennis027.github.io/password-app" }
+      - { key: DENPASS_CORS_ORIGINS, value: "https://dennis027.github.io" }
+      - { key: WEBAUTHN_RP_ID, value: "dennis027.github.io" }
+      - { key: WEBAUTHN_ORIGINS, value: "https://dennis027.github.io" }
       - { key: DATABASE_URL, sync: false }   # Neon pooler connection string incl. ?sslmode=require
       - { key: DJANGO_SECRET_KEY, sync: false }
       - { key: DENPASS_PEPPER, sync: false }
