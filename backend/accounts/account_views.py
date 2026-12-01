@@ -92,6 +92,7 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 @api_view(["POST"])
 def change_master_password(request):
+    services.forbid_demo(request.user)
     s = ChangePasswordSerializer(data=request.data)
     s.is_valid(raise_exception=True)
     require_reauth(request, s.validated_data["current_auth_key"])
@@ -120,6 +121,7 @@ class RotateSerializer(serializers.Serializer):
 @api_view(["POST"])
 def rotate_keys(request):
     """Atomically replace the account key: every own-kind vault grant must be re-wrapped."""
+    services.forbid_demo(request.user)
     s = RotateSerializer(data=request.data)
     s.is_valid(raise_exception=True)
     d = s.validated_data
@@ -150,6 +152,7 @@ def rotate_keys(request):
 
 @api_view(["POST"])
 def delete_account(request):
+    services.forbid_demo(request.user)
     require_reauth(request, request.data.get("auth_key"))
     account = request.user
     record("account.deleted", request=request, severity="critical")
@@ -185,6 +188,7 @@ def _first_factor_codes(account) -> list[str] | None:
 
 @api_view(["POST"])
 def totp_setup(request):
+    services.forbid_demo(request.user)
     require_reauth(request, request.data.get("auth_key"))
     account = request.user
     secret = services.new_totp_secret()
@@ -194,6 +198,7 @@ def totp_setup(request):
 
 @api_view(["POST"])
 def totp_enable(request):
+    services.forbid_demo(request.user)
     account = request.user
     sealed = r().get(f"totp-setup:{account.pk}")
     if not sealed:
@@ -214,6 +219,7 @@ def totp_enable(request):
 
 @api_view(["POST"])
 def totp_disable(request):
+    services.forbid_demo(request.user)
     require_reauth(request, request.data.get("auth_key"))
     account = request.user
     account.totp_enabled, account.totp_secret_sealed = False, ""
@@ -226,6 +232,7 @@ def totp_disable(request):
 
 @api_view(["POST"])
 def webauthn_register_options(request):
+    services.forbid_demo(request.user)
     require_reauth(request, request.data.get("auth_key"))
     account = request.user
     options = generate_registration_options(
@@ -244,6 +251,7 @@ def webauthn_register_options(request):
 
 @api_view(["POST"])
 def webauthn_register_verify(request):
+    services.forbid_demo(request.user)
     account = request.user
     challenge = r().getdel(f"wa-reg:{account.pk}")
     if not challenge:
@@ -270,6 +278,7 @@ def webauthn_register_verify(request):
 
 @api_view(["POST"])
 def webauthn_delete(request, cred_id):
+    services.forbid_demo(request.user)
     require_reauth(request, request.data.get("auth_key"))
     deleted, _ = WebAuthnCredential.objects.filter(account=request.user, pk=cred_id).delete()
     if not deleted:
@@ -281,6 +290,7 @@ def webauthn_delete(request, cred_id):
 
 @api_view(["POST"])
 def regenerate_recovery_codes(request):
+    services.forbid_demo(request.user)
     require_reauth(request, request.data.get("auth_key"))
     if not request.user.mfa_enabled:
         raise ApiError("mfa_disabled", "Enable a second factor first", 400)

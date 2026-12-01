@@ -33,6 +33,7 @@ services:
       - { key: DENPASS_CORS_ORIGINS, value: "https://dennis027.github.io" }
       - { key: WEBAUTHN_RP_ID, value: "dennis027.github.io" }
       - { key: WEBAUTHN_ORIGINS, value: "https://dennis027.github.io" }
+      - { key: DENPASS_DEMO_ACCOUNTS, value: "machariad196@gmail.com" }   # shared demo: no device approval, settings locked
       - { key: DATABASE_URL, sync: false }   # Neon pooler connection string incl. ?sslmode=require
       - { key: DJANGO_SECRET_KEY, sync: false }
       - { key: DENPASS_PEPPER, sync: false }

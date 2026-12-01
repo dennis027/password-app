@@ -267,11 +267,13 @@ def login(request):
 
 def _after_mfa(request, account, device, risk: Risk, *, mfa_verified: bool):
     if device.status == "pending":
-        if not account.devices.filter(status="approved").exists():
-            device.status, device.approved_via, device.approved_at = "approved", "first_device", timezone.now()
+        first = not account.devices.filter(status="approved").exists()
+        if first or services.is_demo(account):
+            via = "first_device" if first else "demo_account"  # shared demo: anyone with the password may sign in
+            device.status, device.approved_via, device.approved_at = "approved", via, timezone.now()
             device.save(update_fields=["status", "approved_via", "approved_at"])
             record("device.approved", account=account, actor=account, device_id=device.pk, ip=client_ip(request),
-                   metadata={"via": "first_device", "device_name": device.name})
+                   metadata={"via": via, "device_name": device.name})
         else:
             return _request_device_approval(request, account, device, risk, mfa_verified)
     return _complete_login(request, account, device, risk, mfa_verified=mfa_verified)
@@ -518,6 +520,7 @@ def recover_start(request):
     email = str(request.data.get("email", "")).strip().lower()
     ratelimit.enforce(f"recover-email:{email}", 5, 3600)
     account = Account.objects.filter(email=email).first()
+    services.forbid_demo(account)
     presented = _b64key(request.data.get("recovery_auth_key"))
     if account is None or not check_auth(settings.DENPASS_PEPPER, bytes(account.recovery_verifier), presented):
         if account:

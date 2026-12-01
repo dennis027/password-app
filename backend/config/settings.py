@@ -63,6 +63,9 @@ CSRF_TRUSTED_ORIGINS = [PUBLIC_ORIGIN]
 # Base URL of the web app for links in emails / redirects. Differs from PUBLIC_ORIGIN when the SPA is
 # served under a path, e.g. GitHub Pages: https://user.github.io/password-app
 APP_URL = (env("DENPASS_APP_URL") or PUBLIC_ORIGIN).rstrip("/")
+# Shared demo accounts (comma-separated emails): new devices are approved automatically so anyone with
+# the published password can sign in, and account-level changes (password, MFA, deletion, recovery) are refused.
+DEMO_ACCOUNTS = frozenset(e.strip().lower() for e in (env("DENPASS_DEMO_ACCOUNTS", "") or "").split(",") if e.strip())
 # Cross-origin SPA (frontend and API on different origins). Empty = same-origin deployment, no CORS headers.
 CORS_ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in (env("DENPASS_CORS_ORIGINS", "") or "").split(",") if o.strip()]
 

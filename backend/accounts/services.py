@@ -144,3 +144,16 @@ def consume_email_token(purpose: str, token: str) -> EmailToken | None:
 
 def link(path: str, token: str) -> str:
     return f"{settings.APP_URL}{path}?token={token}"
+
+
+def is_demo(account) -> bool:
+    """Shared demo account (settings.DEMO_ACCOUNTS)."""
+    return bool(account) and account.email.lower() in settings.DEMO_ACCOUNTS
+
+
+def forbid_demo(account) -> None:
+    """Refuse account-level changes on a shared demo account, so one visitor can't lock everyone else out."""
+    if is_demo(account):
+        from core.errors import ApiError
+
+        raise ApiError("demo_account", "This is a shared demo account: password, two-step and account settings can't be changed.", 403)
