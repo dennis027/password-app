@@ -130,7 +130,15 @@ DATABASES = {
 if database_url := env("DATABASE_URL"):  # e.g. Neon: postgresql://user:pass@host/db?sslmode=require&channel_binding=require
     from urllib.parse import parse_qsl, unquote
 
+    # Tolerate the "psql '<url>'" command that Neon's console copies, and stray quotes/whitespace.
+    database_url = database_url.strip()
+    if database_url.startswith("psql "):
+        database_url = database_url[len("psql "):].strip()
+    database_url = database_url.strip("'\"")
     _u = urlsplit(database_url)
+    if _u.scheme not in {"postgres", "postgresql"} or not _u.hostname:
+        # never echo the value: it contains the database password
+        raise ImproperlyConfigured("DATABASE_URL must look like postgresql://user:password@host/dbname?sslmode=require")
     DATABASES["default"].update(
         NAME=unquote(_u.path.lstrip("/")),
         USER=unquote(_u.username or ""),
