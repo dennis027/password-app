@@ -4,6 +4,33 @@ DenPass is an end-to-end encrypted password manager and team vault. Everything i
 
 **Stack:** Django 6 · DRF · Channels (WebSockets) · Celery · PostgreSQL 17 · Redis · React 19 + TypeScript + Tailwind 4 · libsodium · Docker · nginx · Prometheus · GitHub Actions.
 
+## Live demo
+
+**https://dennis027.github.io/password-app/**
+
+| Email | Master password |
+|---|---|
+| `machariad196@gmail.com` | `AjDNdo<XT)smqj8cY}TierkI` |
+
+- This is a **shared, public demo account**. Everyone uses the same vault, so **never store real passwords in it**.
+- New-device approval is turned off for this account, so you can sign in from any browser. Account settings are locked: master password, two-step verification, passkeys, recovery and deletion can't be changed.
+- The API runs on a free Render instance. The first sign-in after a quiet period can take up to a minute while it wakes up.
+- Brave and Safari block the cross-site cookie between GitHub Pages and the API, so you'll be signed out when you reload. Allow cross-site cookies for the site, or use Chrome or Firefox.
+
+## Screenshots
+
+| Dashboard | Vault |
+|---|---|
+| ![Dashboard with security score, stat cards and sign-in activity](docs/screenshots/dashboard-light.png) | ![Vault table with filters, search and row actions](docs/screenshots/vault-light.png) |
+| **Item details** | **Devices** |
+| ![Vault item opened in a slide-over panel](docs/screenshots/vault-item-light.png) | ![Devices table with approve / reject and trust status](docs/screenshots/devices-light.png) |
+| **Dark mode** | **Sign in** |
+| ![Dashboard in dark mode](docs/screenshots/dashboard-dark.png) | ![Sign-in page](docs/screenshots/login-light.png) |
+
+<p align="center"><img src="docs/screenshots/vault-mobile-dark.png" alt="Vault on a phone in dark mode" width="260"></p>
+
+The screenshots show the local demo data from `seed_demo` (Alice's sample vault), not the live demo account.
+
 ## Quick start (Docker only)
 
 ```bash
@@ -40,7 +67,7 @@ A new browser is a new device and must be approved. Use the email in **Mailpit (
 ## Tests and security validation
 
 ```bash
-docker compose --profile test run --rm tests            # 155 backend tests (crypto + API, real Postgres/Redis)
+docker compose --profile test run --rm tests            # 174 backend tests (crypto + API, real Postgres/Redis)
 docker compose --profile test run --rm frontend-tests   # TS typecheck + 19 crypto/interop tests
 ./scripts/security-scan.sh                              # Bandit, pip-audit, npm audit, gitleaks, Trivy
 ```
