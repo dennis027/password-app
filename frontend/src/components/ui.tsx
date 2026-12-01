@@ -1,13 +1,13 @@
 import { clsx } from "clsx";
-import { AlertTriangle, Check, CheckCircle2, Copy, Eye, EyeOff, Info, Loader2, ShieldAlert, X, XCircle } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { AlertTriangle, Check, CheckCircle2, Copy, EllipsisVertical, Eye, EyeOff, Info, Loader2, Search, ShieldAlert, X, XCircle, type LucideIcon } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 import { secureCopy } from "../lib/clipboard";
 import { getState } from "../lib/session";
 import { zxcvbn } from "../lib/health";
 
 export const cx = clsx;
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "soft" | "outline";
 export function Button({ variant = "secondary", size = "md", loading, className, children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md"; loading?: boolean }) {
   return (
     <button {...p} disabled={p.disabled || loading}
@@ -17,6 +17,8 @@ export function Button({ variant = "secondary", size = "md", loading, className,
         variant === "secondary" && "bg-surface border border-line hover:bg-surface-2 text-ink",
         variant === "ghost" && "hover:bg-surface-2 text-muted hover:text-ink",
         variant === "danger" && "bg-critical text-white hover:opacity-90",
+        variant === "soft" && "bg-accent-soft text-accent hover:bg-accent hover:text-white",
+        variant === "outline" && "bg-surface border border-accent/50 text-accent hover:bg-accent-soft",
         className)}>
       {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
       {children}
@@ -26,7 +28,7 @@ export function Button({ variant = "secondary", size = "md", loading, className,
 
 export function Card({ className, children, title, action, subtitle }: { className?: string; children: ReactNode; title?: ReactNode; subtitle?: ReactNode; action?: ReactNode }) {
   return (
-    <section className={cx("bg-surface border border-line rounded-xl", className)} style={{ boxShadow: "var(--shadow)" }}>
+    <section className={cx("bg-surface border border-line rounded-2xl", className)} style={{ boxShadow: "var(--shadow)" }}>
       {(title || action) && (
         <header className="flex items-start justify-between gap-3 px-5 pt-4 pb-2">
           <div><h2 className="text-[15px] font-semibold">{title}</h2>{subtitle && <p className="text-[13px] text-muted mt-0.5">{subtitle}</p>}</div>
@@ -88,7 +90,7 @@ export function StrengthMeter({ password, inputs = [] }: { password: string; inp
 export function Badge({ tone = "neutral", children, icon = false }: { tone?: "neutral" | "good" | "warn" | "critical" | "accent"; children: ReactNode; icon?: boolean }) {
   const Icon = tone === "good" ? CheckCircle2 : tone === "warn" ? AlertTriangle : tone === "critical" ? XCircle : Info;
   return (
-    <span className={cx("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium border",
+    <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium border whitespace-nowrap",
       tone === "neutral" && "bg-surface-2 text-muted border-line", tone === "good" && "bg-good-soft text-good border-transparent",
       tone === "warn" && "bg-warn-soft text-warn border-transparent", tone === "critical" && "bg-critical-soft text-critical border-transparent",
       tone === "accent" && "bg-accent-soft text-accent border-transparent")}>
@@ -167,13 +169,20 @@ export function Alert({ tone = "warn", title, children }: { tone?: "warn" | "cri
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" className="flex gap-1 border-b border-line overflow-x-auto">
-      {tabs.map((t) => (
-        <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
-          className={cx("px-3 py-2 text-sm font-medium border-b-2 -mb-px whitespace-nowrap", value === t.id ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink")}>
-          {t.label}{t.count !== undefined && <span className="ml-1.5 text-[11px] text-faint tabular">{t.count}</span>}
-        </button>
-      ))}
+    <div className="max-w-full overflow-x-auto">
+      <div role="tablist" className="inline-flex gap-1 p-1 rounded-xl bg-surface-2 border border-line">
+        {tabs.map((t) => {
+          const on = value === t.id;
+          return (
+            <button key={t.id} role="tab" aria-selected={on} onClick={() => onChange(t.id)}
+              className={cx("inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors",
+                on ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
+              {t.label}
+              {t.count !== undefined && <span className={cx("min-w-6 h-5 px-1.5 rounded-md text-[11px] font-semibold grid place-items-center tabular", on ? "bg-accent-soft text-accent" : "bg-surface-3 text-muted")}>{t.count}</span>}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -181,7 +190,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
-      <div><h1 className="text-2xl font-semibold tracking-tight">{title}</h1>{subtitle && <p className="text-sm text-muted mt-1">{subtitle}</p>}</div>
+      <div className="min-w-0"><h1 className="text-[26px] leading-tight font-bold tracking-tight">{title}</h1>{subtitle && <p className="text-sm text-muted mt-1">{subtitle}</p>}</div>
       {actions && <div className="flex gap-2 flex-wrap">{actions}</div>}
     </div>
   );
@@ -190,6 +199,70 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 export function Fingerprint({ value }: { value: string }) {
   return <code className="block font-mono text-[13px] tracking-wide bg-surface-2 border border-line rounded-lg px-3 py-2 break-words">{value}</code>;
 }
+
+/** Close a popover when clicking outside it or pressing Escape. */
+export function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) close(); };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };
+  }, [ref, open, close]);
+}
+
+const initials = (name: string) => name.trim().split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+/** Round avatar: initials of a name, or an icon. */
+export function Avatar({ name, icon: Icon, className }: { name?: string; icon?: LucideIcon | React.ComponentType<{ className?: string }>; className?: string }) {
+  return (
+    <span className={cx("size-10 shrink-0 rounded-full bg-accent-soft text-accent grid place-items-center text-[13px] font-semibold", className)} aria-hidden>
+      {Icon ? <Icon className="size-[18px]" /> : initials(name ?? "")}
+    </span>
+  );
+}
+
+export type MenuItem = { label: string; icon?: LucideIcon; onClick: () => void; danger?: boolean; disabled?: boolean } | null | false;
+/** Kebab (⋮) menu for table rows. */
+export function RowMenu({ items, label = "More actions" }: { items: MenuItem[]; label?: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(ref, open, close);
+  const list = items.filter(Boolean) as Exclude<MenuItem, null | false>[];
+  if (!list.length) return <span className="size-9" />;
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setOpen(!open)} className="size-9 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-surface-2" aria-label={label} aria-haspopup="menu" aria-expanded={open}>
+        <EllipsisVertical className="size-[18px]" />
+      </button>
+      {open && (
+        <div role="menu" className="animate-in absolute right-0 mt-1 w-56 rounded-xl border border-line bg-surface shadow-xl z-40 p-1">
+          {list.map((m) => (
+            <button key={m.label} role="menuitem" disabled={m.disabled} onClick={() => { setOpen(false); m.onClick(); }}
+              className={cx("w-full flex items-center gap-2.5 px-3 h-9 rounded-lg text-sm text-left disabled:opacity-50", m.danger ? "text-critical hover:bg-critical-soft" : "hover:bg-surface-2")}>
+              {m.icon && <m.icon className="size-4 shrink-0" />}{m.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Search field with the icon on the right (KodiDesk style). */
+export function SearchInput({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div className={cx("relative", className)}>
+      <input {...p} type="search" className={cx(inputCls, "h-11 rounded-xl bg-surface pr-10")} />
+      <Search className="size-[18px] absolute right-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
+    </div>
+  );
+}
+
+/** Table shell: header row + rows; use <Td>/<Th>. */
+export const Th = ({ children, className }: { children?: ReactNode; className?: string }) => <th className={cx("px-4 py-3 text-left text-[13px] font-medium text-muted whitespace-nowrap", className)}>{children}</th>;
+export const Td = ({ children, className }: { children?: ReactNode; className?: string }) => <td className={cx("px-4 py-3.5 align-middle", className)}>{children}</td>;
 
 export const fmtDate = (d?: string | number | null) => (d ? new Date(d).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");
 export function timeAgo(d?: string | null) {

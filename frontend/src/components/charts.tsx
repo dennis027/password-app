@@ -4,7 +4,7 @@
  * legend for >= 2 series, and a table view toggle on every plot (light-mode contrast relief).
  */
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { Table2, LineChart as LineIcon } from "lucide-react";
+import { Table2, LineChart as LineIcon, Gauge } from "lucide-react";
 import { cx } from "./ui";
 
 export interface Series { key: string; label: string; color: string; values: number[] }
@@ -123,12 +123,19 @@ export function ScoreRing({ score, label, size = 132 }: { score: number; label: 
   );
 }
 
-export function Stat({ label, value, sub, icon: Icon }: { label: string; value: ReactNode; sub?: ReactNode; icon?: React.ComponentType<{ className?: string }> }) {
+export type Tone = "blue" | "green" | "purple" | "pink" | "orange";
+const TILE: Record<Tone, string> = { blue: "bg-tile-blue", green: "bg-tile-green", purple: "bg-tile-purple", pink: "bg-tile-pink", orange: "bg-tile-orange" };
+
+/** KodiDesk-style stat card: solid colored icon tile, label, big number, optional secondary line. */
+export function Stat({ label, value, sub, icon: Icon = Gauge, tone = "blue" }: { label: string; value: ReactNode; sub?: ReactNode; icon?: React.ComponentType<{ className?: string }>; tone?: Tone }) {
   return (
-    <div className="bg-surface border border-line rounded-xl p-4" style={{ boxShadow: "var(--shadow)" }}>
-      <div className="flex items-center justify-between text-[13px] text-muted">{label}{Icon && <Icon className="size-4 text-faint" />}</div>
-      <p className="mt-1.5 text-2xl font-semibold tabular tracking-tight">{value}</p>
-      {sub && <p className="text-[12px] text-muted mt-0.5">{sub}</p>}
+    <div className="bg-surface border border-line rounded-2xl p-5 flex items-center gap-4 min-w-0" style={{ boxShadow: "var(--shadow)" }}>
+      <div className={`size-12 shrink-0 rounded-xl grid place-items-center text-white ${TILE[tone]}`}><Icon className="size-[22px]" /></div>
+      <div className="min-w-0">
+        <p className="text-[13px] text-muted truncate">{label}</p>
+        <p className="mt-0.5 text-2xl font-bold tabular tracking-tight leading-none">{value}</p>
+        {sub && <p className="text-[12px] text-muted mt-1.5 truncate">{sub}</p>}
+      </div>
     </div>
   );
 }

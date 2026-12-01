@@ -24,27 +24,25 @@ export default function Dashboard() {
       <PageHeader title={`Welcome back${profile.name ? `, ${profile.name.split(" ")[0]}` : ""}`} subtitle="Your security posture at a glance. Vault contents were decrypted on this device only." />
       {!report ? <Spinner /> : (
         <div className="space-y-5">
-          <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-5">
-            <Card title="Security score" subtitle="Weighted from account protections and vault health">
-              <div className="flex flex-wrap items-center gap-8">
-                <ScoreRing score={report.score} label="Account security" />
-                <ul className="flex-1 min-w-56 space-y-2">
-                  {report.checks.map((c: any) => (
-                    <li key={c.id} className="flex items-center gap-2 text-sm">
-                      {!c.applicable ? <MinusCircle className="size-4 text-faint shrink-0" aria-label="Not applicable" /> : c.ok ? <CheckCircle2 className="size-4 text-good shrink-0" aria-label="Pass" /> : <XCircle className="size-4 text-critical shrink-0" aria-label="Fail" />}
-                      <span className={cx(!c.ok && c.applicable && "font-medium", !c.applicable && "text-faint")}>{c.title}{!c.applicable && " (not monitored)"}</span><span className="ml-auto text-[12px] text-faint tabular">{c.applicable ? `${c.weight} pts` : "n/a"}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Card>
-            <div className="grid grid-cols-2 gap-4">
-              <Stat label="Items" value={items.length} sub={`${vaults.length} vault${vaults.length === 1 ? "" : "s"}`} icon={KeyRound} />
-              <Stat label="Password health" value={report.health ? report.health.score : "—"} sub={report.health ? `${report.health.weak} weak · ${report.health.reused} reused` : <Link className="text-accent" to="/health">Run analysis</Link>} icon={Activity} />
-              <Stat label="Trusted devices" value={report.devices.approved} sub={report.devices.pending ? <span className="text-warn">{report.devices.pending} awaiting approval</span> : "None pending"} icon={Laptop} />
-              <Stat label="High-risk sign-ins (30d)" value={report.logins_30d.high_risk} sub={`${report.logins_30d.failed} failed attempts`} icon={AlertTriangle} />
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <Stat label="Items" value={items.length} sub={`${vaults.length} vault${vaults.length === 1 ? "" : "s"}`} icon={KeyRound} tone="blue" />
+            <Stat label="Password health" value={report.health ? report.health.score : "—"} sub={report.health ? `${report.health.weak} weak · ${report.health.reused} reused` : <Link className="text-accent" to="/health">Run analysis</Link>} icon={Activity} tone="green" />
+            <Stat label="Trusted devices" value={report.devices.approved} sub={report.devices.pending ? <span className="text-warn">{report.devices.pending} awaiting approval</span> : "None pending"} icon={Laptop} tone="purple" />
+            <Stat label="High-risk sign-ins" value={report.logins_30d.high_risk} sub={`Last 30 days · ${report.logins_30d.failed} failed`} icon={AlertTriangle} tone="pink" />
           </div>
+          <Card title="Security score" subtitle="Weighted from account protections and vault health">
+            <div className="flex flex-wrap items-center gap-8">
+              <ScoreRing score={report.score} label="Account security" />
+              <ul className="flex-1 min-w-56 grid md:grid-cols-2 gap-x-8 gap-y-2">
+                {report.checks.map((c: any) => (
+                  <li key={c.id} className="flex items-center gap-2 text-sm">
+                    {!c.applicable ? <MinusCircle className="size-4 text-faint shrink-0" aria-label="Not applicable" /> : c.ok ? <CheckCircle2 className="size-4 text-good shrink-0" aria-label="Pass" /> : <XCircle className="size-4 text-critical shrink-0" aria-label="Fail" />}
+                    <span className={cx(!c.ok && c.applicable && "font-medium", !c.applicable && "text-faint")}>{c.title}{!c.applicable && " (not monitored)"}</span><span className="ml-auto text-[12px] text-faint tabular">{c.applicable ? `${c.weight} pts` : "n/a"}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Card>
           <div className="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-5">
             <Card title="Sign-in activity" subtitle="Last 30 days, all devices">
               <TimeChart labels={days} series={series} formatLabel={(d) => new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" })} empty="No sign-ins in the last 30 days" />

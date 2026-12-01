@@ -43,10 +43,10 @@ function Overview({ o }: { o: any }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Stat label="Users" value={o.users.total} sub={`${o.users.new_7d} new this week · ${o.users.mfa} with MFA`} icon={Users} />
-        <Stat label="Active sessions" value={o.sessions.active} sub={`${o.devices.total} devices · ${o.devices.pending} pending`} icon={Laptop} />
-        <Stat label="Auth failures (24h)" value={o.auth.failures_24h} sub={`${o.auth.lockouts_24h} lockouts · ${o.auth.high_risk_24h} high-risk`} icon={ShieldAlert} />
-        <Stat label="Encrypted storage" value={fmtBytes(o.storage.items_bytes + o.storage.attachments_bytes)} sub={`DB ${fmtBytes(sys.db_size_bytes ?? 0)}`} icon={HardDrive} />
+        <Stat label="Users" value={o.users.total} sub={`${o.users.new_7d} new this week · ${o.users.mfa} with MFA`} icon={Users} tone="blue" />
+        <Stat label="Active sessions" value={o.sessions.active} sub={`${o.devices.total} devices · ${o.devices.pending} pending`} icon={Laptop} tone="green" />
+        <Stat label="Auth failures (24h)" value={o.auth.failures_24h} sub={`${o.auth.lockouts_24h} lockouts · ${o.auth.high_risk_24h} high-risk`} icon={ShieldAlert} tone="pink" />
+        <Stat label="Encrypted storage" value={fmtBytes(o.storage.items_bytes + o.storage.attachments_bytes)} sub={`DB ${fmtBytes(sys.db_size_bytes ?? 0)}`} icon={HardDrive} tone="purple" />
       </div>
       <div className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-5">
         <Card title="Authentication (7 days, hourly)"><TimeChart labels={hours} series={authSeries} formatLabel={(h) => new Date(h + ":00:00Z").toLocaleString(undefined, { weekday: "short", hour: "2-digit" })} /></Card>

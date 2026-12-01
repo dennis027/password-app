@@ -96,10 +96,10 @@ function OrgDashboard({ id }: { id: string }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Stat label="Members" value={d.members.confirmed} sub={`${d.members.pending} pending`} icon={Users} />
-        <Stat label="MFA adoption" value={`${mfaPct}%`} sub={`${d.members.mfa_enabled} of ${d.members.confirmed}`} icon={ShieldCheck} />
-        <Stat label="Avg. password health" value={d.health.avg ? Math.round(d.health.avg) : "—"} sub={`${d.health.reporting} member(s) reporting`} />
-        <Stat label="Failed sign-ins (7d)" value={d.logins_7d.failed} sub={`${d.logins_7d.high_risk} high-risk`} />
+        <Stat label="Members" value={d.members.confirmed} sub={`${d.members.pending} pending`} icon={Users} tone="blue" />
+        <Stat label="MFA adoption" value={`${mfaPct}%`} sub={`${d.members.mfa_enabled} of ${d.members.confirmed}`} icon={ShieldCheck} tone="green" />
+        <Stat label="Avg. password health" value={d.health.avg ? Math.round(d.health.avg) : "—"} sub={`${d.health.reporting} member(s) reporting`} tone="purple" />
+        <Stat label="Failed sign-ins (7d)" value={d.logins_7d.failed} sub={`${d.logins_7d.high_risk} high-risk`} tone="pink" />
       </div>
       <div className="grid lg:grid-cols-2 gap-5">
         <Card title="Credential risk across members" subtitle="Aggregate counts reported by members' clients (no credential data).">

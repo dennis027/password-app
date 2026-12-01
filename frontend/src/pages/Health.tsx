@@ -37,8 +37,8 @@ export default function Health() {
             <Card title="Issues by type"><BarList rows={[{ key: "w", label: "Weak", value: res.weak }, { key: "r", label: "Reused", value: res.reused }, { key: "b", label: "Found in breaches", value: res.breached }, { key: "o", label: "Older than 1 year", value: res.old }]} /></Card>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Stat label="Weak" value={res.weak} icon={ShieldOff} /><Stat label="Reused" value={res.reused} icon={CopyIcon} />
-            <Stat label="Breached" value={res.breached} icon={ShieldAlert} /><Stat label="Old" value={res.old} icon={Clock} />
+            <Stat label="Weak" value={res.weak} icon={ShieldOff} tone="pink" /><Stat label="Reused" value={res.reused} icon={CopyIcon} tone="orange" />
+            <Stat label="Breached" value={res.breached} icon={ShieldAlert} tone="purple" /><Stat label="Old" value={res.old} icon={Clock} tone="blue" />
           </div>
           <Card>
             <Tabs tabs={[{ id: "weak", label: "Weak", count: res.weak }, { id: "reused", label: "Reused", count: res.reused }, { id: "breached", label: "Breached", count: res.breached }, { id: "old", label: "Old", count: res.old }]} value={tab} onChange={setTab} />

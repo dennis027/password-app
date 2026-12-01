@@ -1,110 +1,185 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
-import { Folder, FolderPlus, History, Paperclip, Plus, RotateCcw, Search, Share2, Star, Trash2, Users, WandSparkles, Pencil, ExternalLink, Download, AlertTriangle, Inbox, Upload } from "lucide-react";
+import { Copy, Eye, FolderPlus, Globe, History, KeyRound, Paperclip, Plus, RotateCcw, Share2, Star, Trash2, Users, WandSparkles, Pencil, ExternalLink, Download, Inbox, Upload, X } from "lucide-react";
 import { ITEM_TYPES, hostOf, typeDef, type ItemData } from "../lib/items";
 import { attachmentMeta, createVault, downloadAttachment, lookupUser, renameVault, restoreItem, rotateVault, saveItem, shareItem, shareVault, trashItem, uploadAttachment, useSession, type ItemView, type PublicUser } from "../lib/session";
 import { errorMessage } from "../lib/api";
 import { totpCode } from "../lib/crypto/totp";
 import { generatePassword, DEFAULT_POLICY } from "../lib/crypto/generator";
-import { Alert, Badge, Button, CopyButton, Empty, Field, Fingerprint, Input, Modal, SecretInput, Select, StrengthMeter, TextArea, cx, fmtBytes, fmtDate, timeAgo, useToast } from "../components/ui";
+import { Alert, Avatar, Badge, Button, CopyButton, Empty, Field, Fingerprint, Input, Modal, PageHeader, RowMenu, SearchInput, SecretInput, Select, StrengthMeter, Tabs, Td, TextArea, Th, cx, fmtBytes, fmtDate, timeAgo, useToast } from "../components/ui";
+import { Stat } from "../components/charts";
+import { secureCopy } from "../lib/clipboard";
 
-type Filter = { kind: "all" | "favorites" | "trash" | "shared" | "vault" | "type" | "folder"; value?: string };
+type Tab = "all" | "favorites" | "shared" | "trash";
 
 export default function Vault() {
   const items = useSession((s) => s.items), vaults = useSession((s) => s.vaults), shared = useSession((s) => s.shared), offline = useSession((s) => s.offline);
   const [params, setParams] = useSearchParams();
-  const [filter, setFilter] = useState<Filter>({ kind: "all" });
-  const [q, setQ] = useState("");
+  const [tab, setTab] = useState<Tab>("all");
+  const [vaultF, setVaultF] = useState(params.get("vault") ?? "");
+  const [typeF, setTypeF] = useState("");
+  const [folderF, setFolderF] = useState("");
+  const [q, setQ] = useState(params.get("q") ?? "");
   const [selected, setSelected] = useState<string | null>(params.get("item"));
-  const [editing, setEditing] = useState<ItemView | "new" | null>(null);
+  const [editing, setEditing] = useState<ItemView | "new" | null>(params.get("new") ? "new" : null);
   const [newVault, setNewVault] = useState(false);
   const [shareVaultId, setShareVaultId] = useState<string | null>(null);
-  const folders = useMemo(() => [...new Set(items.filter((i) => !i.deleted).map((i) => i.data.folder).filter(Boolean) as string[])].sort(), [items]);
+  const toast = useToast();
+
+  // The header search, vault switcher and setup guide navigate here with ?q= / ?vault= / ?new=1.
+  useEffect(() => {
+    setQ(params.get("q") ?? ""); setVaultF(params.get("vault") ?? "");
+    if (params.get("new")) setEditing("new");
+  }, [params]);
+  const updateParams = (patch: Record<string, string | null>) => setParams((prev) => {
+    const next = new URLSearchParams(prev);
+    for (const [k, v] of Object.entries(patch)) v ? next.set(k, v) : next.delete(k);
+    return next;
+  }, { replace: true });
+  useEffect(() => { updateParams({ item: selected, new: null }); }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const active = useMemo(() => items.filter((i) => !i.deleted), [items]);
+  const folders = useMemo(() => [...new Set(active.map((i) => i.data.folder).filter(Boolean) as string[])].sort(), [active]);
+  const counts = { all: active.length, favorites: active.filter((i) => i.data.favorite).length, shared: shared.length, trash: items.length - active.length };
 
   const list = useMemo(() => {
-    let base: (ItemView & { sharedFrom?: string })[] = filter.kind === "shared" ? shared.map((s) => ({ ...s.item, sharedFrom: s.sender.email })) : items;
-    base = base.filter((i) => (filter.kind === "trash" ? i.deleted : !i.deleted));
-    if (filter.kind === "favorites") base = base.filter((i) => i.data.favorite);
-    if (filter.kind === "vault") base = base.filter((i) => i.vaultId === filter.value);
-    if (filter.kind === "type") base = base.filter((i) => i.data.type === filter.value);
-    if (filter.kind === "folder") base = base.filter((i) => i.data.folder === filter.value);
+    let base: (ItemView & { sharedFrom?: string })[] = tab === "shared" ? shared.map((s) => ({ ...s.item, sharedFrom: s.sender.email })) : items;
+    base = base.filter((i) => (tab === "trash" ? i.deleted : !i.deleted));
+    if (tab === "favorites") base = base.filter((i) => i.data.favorite);
+    if (vaultF && tab !== "shared") base = base.filter((i) => i.vaultId === vaultF);
+    if (typeF) base = base.filter((i) => i.data.type === typeF);
+    if (folderF) base = base.filter((i) => i.data.folder === folderF);
     const needle = q.trim().toLowerCase();
     if (needle) base = base.filter((i) => [i.data.name, i.data.username, i.data.email, i.data.notes, ...(i.data.urls ?? []), ...(i.data.tags ?? []), i.data.folder, i.data.service, i.data.ssid, i.data.host]
       .some((v) => typeof v === "string" && v.toLowerCase().includes(needle)));
     return base.sort((a, b) => Number(!!b.data.favorite) - Number(!!a.data.favorite) || (a.data.name ?? "").localeCompare(b.data.name ?? ""));
-  }, [items, shared, filter, q]);
+  }, [items, shared, tab, vaultF, typeF, folderF, q]);
 
-  const current = list.find((i) => i.id === selected) ?? null;
-  useEffect(() => { if (selected) setParams({ item: selected }, { replace: true }); }, [selected, setParams]);
+  const current = list.find((i) => i.id === selected) ?? [...items, ...shared.map((s) => s.item)].find((i) => i.id === selected) ?? null;
+  useEffect(() => {
+    if (!current) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && !editing && setSelected(null);
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [current, editing]);
 
-  const nav = (f: Filter, label: string, Icon: any, count?: number) => (
-    <button key={label} onClick={() => { setFilter(f); setSelected(null); }}
-      className={cx("w-full flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[13px]", filter.kind === f.kind && filter.value === f.value ? "bg-accent-soft text-accent font-medium" : "text-muted hover:bg-surface-2 hover:text-ink")}>
-      <Icon className="size-4 shrink-0" /><span className="truncate">{label}</span>{count !== undefined && <span className="ml-auto text-[11px] text-faint tabular">{count}</span>}
-    </button>
-  );
+  const vault = vaults.find((v) => v.id === vaultF);
+  const secs = useSession((s) => s.profile?.settings?.clipboard_clear_seconds ?? 30);
+  const copy = (value: string, what: string) => void secureCopy(value, secs).then(() => toast(`${what} copied — clipboard clears in ${secs}s`, "good"));
+  const writable = (i: ItemView) => tab !== "shared" && !offline && vaults.find((v) => v.id === i.vaultId)?.role !== "read";
+  const isShared = (i: ItemView) => shared.some((s) => s.item.id === i.id);
 
   return (
-    <div className="grid lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_340px_minmax(0,1fr)] gap-5 lg:-m-2">
-      <aside className="space-y-5 lg:sticky lg:top-2 self-start">
-        <div className="space-y-0.5">
-          {nav({ kind: "all" }, "All items", Inbox, items.filter((i) => !i.deleted).length)}
-          {nav({ kind: "favorites" }, "Favorites", Star)}
-          {nav({ kind: "shared" }, "Shared with me", Users, shared.length)}
-          {nav({ kind: "trash" }, "Trash", Trash2)}
-        </div>
-        <div>
-          <div className="flex items-center justify-between px-2.5 mb-1"><p className="text-[11px] uppercase tracking-wider text-faint font-medium">Vaults</p>
-            <button onClick={() => setNewVault(true)} className="text-faint hover:text-ink" aria-label="New vault" disabled={offline}><FolderPlus className="size-3.5" /></button></div>
-          {vaults.map((v) => (
-            <div key={v.id} className="group relative">
-              {nav({ kind: "vault", value: v.id }, v.name, v.kind === "org" ? Users : Folder, items.filter((i) => i.vaultId === v.id && !i.deleted).length)}
-              {v.rotationRecommended && v.role === "manage" && <span title="Rotation recommended" className="absolute right-8 top-2"><AlertTriangle className="size-3.5 text-warn" /></span>}
-            </div>
-          ))}
-        </div>
-        <div>
-          <p className="text-[11px] uppercase tracking-wider text-faint font-medium px-2.5 mb-1">Types</p>
-          {ITEM_TYPES.map((t) => { const n = items.filter((i) => !i.deleted && i.data.type === t.type).length; return n ? nav({ kind: "type", value: t.type }, t.label, t.icon, n) : null; })}
-        </div>
-        {folders.length > 0 && <div><p className="text-[11px] uppercase tracking-wider text-faint font-medium px-2.5 mb-1">Folders</p>{folders.map((f) => nav({ kind: "folder", value: f }, f, Folder))}</div>}
-      </aside>
+    <>
+      <PageHeader title="Vault" subtitle="Everything you store, decrypted only on this device."
+        actions={<>
+          <Button variant="outline" onClick={() => setNewVault(true)} disabled={offline}><FolderPlus className="size-4" />New vault</Button>
+          <Button variant="primary" onClick={() => setEditing("new")} disabled={offline}><Plus className="size-4" />Add item</Button>
+        </>} />
 
-      <section className={cx("min-w-0", current && "hidden xl:block")}>
-        <div className="flex gap-2 mb-3">
-          <div className="relative flex-1"><Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-            <Input aria-label="Search vault" placeholder="Search (decrypted locally)" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" /></div>
-          <Button variant="primary" onClick={() => setEditing("new")} disabled={offline} aria-label="New item"><Plus className="size-4" /></Button>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+        <Stat label="Items" value={counts.all} sub={`${vaults.length} vault${vaults.length === 1 ? "" : "s"}`} icon={KeyRound} tone="blue" />
+        <Stat label="Logins" value={active.filter((i) => i.data.type === "login").length} sub="Websites & apps" icon={Globe} tone="green" />
+        <Stat label="Favorites" value={counts.favorites} sub="Pinned to the top" icon={Star} tone="purple" />
+        <Stat label="Shared with me" value={counts.shared} sub="Read-only copies" icon={Users} tone="pink" />
+      </div>
+
+      <section className="bg-surface border border-line rounded-2xl" style={{ boxShadow: "var(--shadow)" }}>
+        <div className="flex flex-wrap items-center gap-3 p-5 pb-3">
+          <Tabs<Tab> value={tab} onChange={(t) => { setTab(t); setSelected(null); }}
+            tabs={[{ id: "all", label: "All", count: counts.all }, { id: "favorites", label: "Favorites", count: counts.favorites }, { id: "shared", label: "Shared with me", count: counts.shared }, { id: "trash", label: "Trash", count: counts.trash }]} />
+          <SearchInput className="w-full md:w-80 md:ml-auto" placeholder="Search name, username, URL or tag" aria-label="Search vault" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        {filter.kind === "vault" && (() => { const v = vaults.find((x) => x.id === filter.value); return v && (
-          <div className="mb-3 space-y-2">
-            {v.blocked && <Alert tone="warn">Your organization requires two-step verification to open this collection. Enable it in Security.</Alert>}
-            {v.rotationRecommended && v.role === "manage" && <Alert tone="warn" title="Key rotation recommended">Someone who had access was removed. Rotate the vault key so they can't decrypt future changes.<div className="mt-2"><RotateButton vaultId={v.id} /></div></Alert>}
-            {v.role === "manage" && !v.blocked && <div className="flex gap-2"><Button size="sm" onClick={() => setShareVaultId(v.id)}><Share2 className="size-3.5" />Share vault</Button>
-              {v.kind === "personal" && <Button size="sm" variant="ghost" onClick={() => { const n = prompt("Rename vault", v.name); if (n) void renameVault(v.id, n); }}><Pencil className="size-3.5" />Rename</Button>}</div>}
-          </div>); })()}
-        <div className="bg-surface border border-line rounded-xl divide-y divide-[var(--border)] overflow-hidden">
-          {list.length === 0 && <Empty title={q ? "No matches" : filter.kind === "trash" ? "Trash is empty" : "Nothing here yet"}>{!q && filter.kind === "all" && "Add your first login, card, or secure note."}</Empty>}
-          {list.map((i) => { const T = typeDef(i.data.type); return (
-            <button key={i.id} onClick={() => setSelected(i.id)} className={cx("w-full flex items-center gap-3 px-4 py-3 text-left transition-colors", selected === i.id ? "bg-accent-soft" : "hover:bg-surface-2")}>
-              <div className="size-9 rounded-lg bg-surface-2 border border-line grid place-items-center shrink-0"><T.icon className="size-4 text-muted" /></div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium truncate flex items-center gap-1.5">{i.data.name || "Untitled"}{i.data.favorite && <Star className="size-3 fill-current text-warn" />}</p>
-                <p className="text-[12px] text-muted truncate">{(i as any).sharedFrom ? `from ${(i as any).sharedFrom}` : String(i.data[T.subtitle ?? "username"] ?? hostOf(i.data.urls?.[0]) ?? "") || T.label}</p>
-              </div>
-            </button>); })}
+        <div className="flex flex-wrap items-center gap-2 px-5 pb-5">
+          <Select aria-label="Vault" value={vaultF} onChange={(e) => { setVaultF(e.target.value); updateParams({ vault: e.target.value || null }); }} className="w-full! sm:w-48! h-10 rounded-xl bg-surface" disabled={tab === "shared"}>
+            <option value="">All vaults</option>{vaults.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </Select>
+          <Select aria-label="Type" value={typeF} onChange={(e) => setTypeF(e.target.value)} className="w-full! sm:w-44! h-10 rounded-xl bg-surface">
+            <option value="">All types</option>{ITEM_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}
+          </Select>
+          {folders.length > 0 && <Select aria-label="Folder" value={folderF} onChange={(e) => setFolderF(e.target.value)} className="w-full! sm:w-44! h-10 rounded-xl bg-surface">
+            <option value="">All folders</option>{folders.map((f) => <option key={f} value={f}>{f}</option>)}
+          </Select>}
+          {(vaultF || typeF || folderF) && <Button size="sm" variant="ghost" onClick={() => { setVaultF(""); setTypeF(""); setFolderF(""); updateParams({ vault: null }); }}>Clear filters</Button>}
+        </div>
+
+        {vault && tab !== "shared" && (
+          <div className="px-5 pb-4 space-y-2">
+            {vault.blocked && <Alert tone="warn">Your organization requires two-step verification to open this collection. Enable it in Security.</Alert>}
+            {vault.rotationRecommended && vault.role === "manage" && <Alert tone="warn" title="Key rotation recommended">Someone who had access was removed. Rotate the vault key so they can't decrypt future changes.<div className="mt-2"><RotateButton vaultId={vault.id} /></div></Alert>}
+            {vault.role === "manage" && !vault.blocked && <div className="flex gap-2">
+              <Button size="sm" variant="soft" onClick={() => setShareVaultId(vault.id)}><Share2 className="size-3.5" />Share vault</Button>
+              {vault.kind === "personal" && <Button size="sm" variant="ghost" onClick={() => { const n = prompt("Rename vault", vault.name); if (n) void renameVault(vault.id, n); }}><Pencil className="size-3.5" />Rename</Button>}
+            </div>}
+          </div>
+        )}
+
+        <div className="overflow-x-auto border-t border-line">
+          <table className="w-full text-sm">
+            <thead><tr><Th>Item</Th><Th className="hidden md:table-cell">Details</Th><Th className="hidden lg:table-cell">Vault</Th><Th className="hidden sm:table-cell">Status</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
+            <tbody>
+              {list.map((i) => {
+                const T = typeDef(i.data.type);
+                const v = vaults.find((x) => x.id === i.vaultId);
+                const primary = T.primary ? i.data[T.primary] : undefined;
+                const user = (i.data.username ?? i.data.email) as string | undefined;
+                const host = hostOf(i.data.urls?.[0]);
+                const canWrite = writable(i);
+                return (
+                  <tr key={i.id} onClick={() => setSelected(i.id)} className={cx("border-t border-line cursor-pointer transition-colors", selected === i.id ? "bg-accent-soft/50" : "hover:bg-surface-2/60")}>
+                    <Td>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Avatar icon={T.icon} />
+                        <div className="min-w-0">
+                          <p className="font-semibold truncate flex items-center gap-1.5">{i.data.name || "Untitled"}{i.data.favorite && <Star className="size-3.5 fill-current text-warn shrink-0" />}</p>
+                          <p className="text-[12px] text-muted truncate">{T.label}{i.data.folder ? ` · ${i.data.folder}` : ""}</p>
+                        </div>
+                      </div>
+                    </Td>
+                    <Td className="hidden md:table-cell max-w-64">
+                      <p className="truncate">{String(i.data[T.subtitle ?? "username"] ?? user ?? "") || "—"}</p>
+                      {host && <p className="text-[12px] text-muted truncate">{host}</p>}
+                    </Td>
+                    <Td className="hidden lg:table-cell">
+                      <p className="truncate">{(i as any).sharedFrom ? "Shared item" : v?.name ?? "—"}</p>
+                      <p className="text-[12px] text-muted truncate">{(i as any).sharedFrom ? `from ${(i as any).sharedFrom}` : v?.kind === "org" ? v.orgName ?? "Organization" : "Personal"}</p>
+                    </Td>
+                    <Td className="hidden sm:table-cell">
+                      {i.deleted ? <Badge tone="critical">In trash</Badge> : (i as any).sharedFrom || isShared(i) ? <Badge tone="accent">Shared</Badge> : <Badge tone="good">Updated {timeAgo(i.updatedAt)}</Badge>}
+                    </Td>
+                    <Td>
+                      <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+                        <Button size="sm" variant="soft" onClick={() => setSelected(i.id)}><Eye className="size-3.5" />Open</Button>
+                        <RowMenu items={[
+                          !i.deleted && typeof primary === "string" && !!primary && { label: `Copy ${T.fields.find((f) => f.key === T.primary)?.label.toLowerCase() ?? "secret"}`, icon: Copy, onClick: () => copy(primary, "Secret") },
+                          !i.deleted && !!user && { label: "Copy username", icon: Copy, onClick: () => copy(user!, "Username") },
+                          canWrite && !i.deleted && { label: "Edit", icon: Pencil, onClick: () => setEditing(i) },
+                          canWrite && !i.deleted && { label: i.data.favorite ? "Remove from favorites" : "Add to favorites", icon: Star, onClick: () => void saveItem(i.vaultId, { ...i.data, favorite: !i.data.favorite }, i) },
+                          canWrite && i.deleted && { label: "Restore", icon: RotateCcw, onClick: () => void restoreItem(i).then(() => toast("Restored", "good")) },
+                          canWrite && !i.deleted && { label: "Move to trash", icon: Trash2, danger: true, onClick: () => void trashItem(i).then(() => toast("Moved to trash")) },
+                        ]} />
+                      </div>
+                    </Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {list.length === 0 && <Empty icon={Inbox} title={q ? "No matches" : tab === "trash" ? "Trash is empty" : "Nothing here yet"}>{!q && tab === "all" && "Add your first login, card, or secure note."}</Empty>}
         </div>
       </section>
 
-      <section className={cx("min-w-0", !current && "hidden xl:block")}>
-        {current ? <ItemDetail key={current.id} item={current} readOnly={filter.kind === "shared" || offline} onBack={() => setSelected(null)} onEdit={() => setEditing(current)} />
-          : <div className="hidden xl:block bg-surface border border-line rounded-xl"><Empty title="Select an item">Everything you see here was decrypted on this device.</Empty></div>}
-      </section>
-
-      {editing && <ItemEditor item={editing === "new" ? null : editing} defaultVault={filter.kind === "vault" ? filter.value : undefined} onClose={(saved) => { setEditing(null); if (saved) setSelected(saved); }} />}
+      {current && (
+        <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px]" onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}>
+          <div className="absolute right-0 top-0 h-full w-full max-w-2xl overflow-y-auto bg-bg p-4 sm:p-6 border-l border-line shadow-2xl">
+            <ItemDetail key={current.id} item={current} readOnly={tab === "shared" || isShared(current) || offline} onBack={() => setSelected(null)} onEdit={() => setEditing(current)} />
+          </div>
+        </div>
+      )}
+      {editing && <ItemEditor item={editing === "new" ? null : editing} defaultVault={vaultF || undefined} onClose={(saved) => { setEditing(null); updateParams({ new: null }); if (saved) setSelected(saved); }} />}
       <NewVaultModal open={newVault} onClose={() => setNewVault(false)} />
       {shareVaultId && <ShareModal title="Share vault" onClose={() => setShareVaultId(null)} roles onShare={(u, role) => shareVault(shareVaultId, u, role)} />}
-    </div>
+    </>
   );
 }
 
@@ -144,7 +219,6 @@ function ItemDetail({ item, readOnly, onBack, onEdit }: { item: ItemView; readOn
   return (
     <div className="bg-surface border border-line rounded-xl animate-in" style={{ boxShadow: "var(--shadow)" }}>
       <div className="flex items-start gap-3 p-5 border-b border-line">
-        <button onClick={onBack} className="xl:hidden text-sm text-accent mr-1">←</button>
         <div className="size-11 rounded-xl bg-accent-soft grid place-items-center shrink-0"><T.icon className="size-5 text-accent" /></div>
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold truncate">{d.name || "Untitled"}</h2>
@@ -158,6 +232,7 @@ function ItemDetail({ item, readOnly, onBack, onEdit }: { item: ItemView; readOn
             <Button size="sm" onClick={onEdit}><Pencil className="size-3.5" />Edit</Button>
           </div>
         )}
+        <button onClick={onBack} className="p-2 rounded-lg hover:bg-surface-2 text-muted" aria-label="Close"><X className="size-4" /></button>
       </div>
       <dl className="divide-y divide-[var(--border)]">
         {rows.map((f) => {
